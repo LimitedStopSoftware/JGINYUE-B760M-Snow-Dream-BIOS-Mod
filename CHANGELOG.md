@@ -1,15 +1,15 @@
 # Changelog – JGINYUE B760M Snow Dream D4 modded BIOS
 
 Base image: JGINYUE **JYRPL014** (16 MiB full chip), SHA-256 `312e3bdcece9192135b6fd813761d0b035ae82e62146029b106b93206390b3a5`.
-Current release: **v8** – `firmware/JYRPL014_mod8.bin`, SHA-256 `920974c22dd03eca90fef70676626128dcb1e93e62c05385c8982b3113377906`.
+Current release: **v9** – `firmware/JYRPL014_mod9.bin`, SHA-256 `fb24f4afd66dbcee80dcb6bab8f48da3f15f7d5e42424df4acbb63eea527cffe`.
 
 Offsets below are flash (image) offsets unless noted as *DXE+…* (offset inside the decompressed main DXE firmware volume, which is LZMA-compressed in FFS file `9E21FD93-9C72-4C15-8C4B-E77F1DB2D792` at flash `0x4910C0`) or *module+…* (offset inside that PE/TE module).
 
 ---
 
-## Complete list of alterations (v8 vs. vendor JYRPL014)
+## Complete list of alterations (v9 vs. vendor JYRPL014)
 
-Changed flash areas: `0x400000–0x401FFF` (factory defaults), `0x491000–0x7CCFFF` (main DXE volume), `0xDF8000`, `0xF50000`, `0xF6B000` (one 4 KB block each, PEI code).
+Changed flash areas: `0x400000–0x401FFF` (factory defaults), `0x491000–0x7CCFFF` (main DXE volume), `0xDF8000`, `0xF50000`, `0xF6B000`, `0xFFA000` (one 4 KB block each, PEI/SEC code).
 **Not changed:** flash descriptor (`0x0–0xFFF`), Intel ME region (`0x1000–0x3D8FFF`, ME 16.1.25.1917 as shipped), CPU microcode (vendor 0x12F release; Raptor Lake `B0671` = rev `0x12F`, 2025-03-17), Secure Boot keys (PK/KEK/db/dbx), SMBIOS data, the full-screen logo, the rest of the BIOS region.
 
 ### 1. Restart / reset fix
@@ -30,9 +30,16 @@ Changed flash areas: `0x400000–0x401FFF` (factory defaults), `0x491000–0x7CC
 | 8 | ResetSystemPei (FV05, execute-in-place) – warm-reset path | flash `0xDF82EA` (pattern `b0 06 eb ba 55 8b ec`) | `06` → `0E` |
 | 9 | ResetSystemPei (FV07 copy) – warm-reset path | flash `0xF505C2` | `06` → `0E` |
 | 10 | PeiCore – `mov al,1; out 0CF9h,al; add al,5; out 0CF9h,al` | flash `0xF6BC3B` | `add al,05h` → `add al,0Dh` (writes `0x0E`) |
+| 11 | SecCore (FFS `1BA0062E-C779-4582-8566-336AE8F78F09`, first code after every reset) – PCIEXBAR check | flash `0xFFA538` (pattern `66 b8 60 00 00 80 … ba f9 0c b0 06 ee`) | `06` → `0E` |
+| 12 | UsbRtDxe – Ctrl+Alt+Del on a USB keyboard before the OS loads (`mov ebx,6` … `mov edx,0CF9h; mov al,bl; out dx,al`; `ebx` is also the 6-key loop count, so only the `mov` changes) | DXE+`0x4FD606` (module+`0x18DA2`) | `mov al,bl` → `mov al,0Eh` (`8A C3` → `B0 0E`) |
 
 Every site was located by pattern and checked to be the only match. They are the same modules and module offsets as on the B760I GAMING, where this fix is flashed and confirmed; only the PeiCore flash offset differs (B760I `0xF6BC7B`).
-Deliberately left unchanged (as on the B760I): one further CF9 write in PEI module `1BA0062E…` (FV07).
+Row 11: right after any reset, SEC reads PCIEXBAR (PCI `0:0.0` reg `0x60`). A full or hard reset clears it, so it is only non-zero after a **CPU-only reset**: INIT, the keyboard-controller reset (`0xFE` to port `0x64`, which Windows and Linux use as a fallback), or a triple fault. SEC then forced a `0x06` hard reset, which powers this board off, so those restarts still ended switched off. It now does a full reset like every other site.
+
+Row 12: Ctrl+Alt+Del on a USB keyboard during POST or in setup also powered the PC off; it now restarts.
+
+Still `0x06`, reached only with CSM on (off by default in this mod), inside a nested LZMA stream:
+- **CSM16** legacy BIOS reset (`in al,dx; or al,2; out; or al,4; out` on `0xCF9`), used only with CSM on (off by default in this mod).
 
 ### 2. Factory defaults (StdDefaults NVRAM store)
 
@@ -98,11 +105,12 @@ The main DXE volume and AMITSE / AMITSESetupData were recompressed with the 7-Zi
 
 ## Release history
 
-All builds 2026-11. v6, v7 and v8 were flashed and confirmed working on a real Snow Dream board. Earlier versions were never flashed.
+v1–v8 built 2026-11, v9 2026-12. v6, v7 and v8 were flashed and confirmed working on a real Snow Dream board. Earlier versions were never flashed.
 
 | Release | Changes |
 |---|---|
-| **v8** | Boot beep 2 kHz → 1 kHz, counter 2 parked after the beep (§6). |
+| **v9** | SEC reset fix (§1 row 11): the PCIEXBAR-check reset in SecCore writes `0x0E` instead of `0x06`. 1 byte, flash `0xFFA538`, same as B760I mod10. `build/build_sec_reset.py`. Plus §1 row 12: USB-keyboard Ctrl+Alt+Del in UsbRtDxe resets with `0x0E` (2 bytes, DXE recompressed; `build/build_usb_cad.py`). **Not yet flashed.** |
+| v8 | Boot beep 2 kHz → 1 kHz, counter 2 parked after the beep (§6). |
 | v7 | AMI USB-device beeps disabled in UsbRtDxe and UsbRtSmm (§6), so the boot beep is the only beep on a normal boot. 2 bytes. |
 | v6 | Quiet Boot hidden **in place** (§3). v3–v5 hid it by inserting 4 bytes, which shifted the CheckBox and left its AMITSESetupData entry pointing at the wrong opcode. Fixed before any flash. |
 | v5 | POST beep (§6); 8254 clock-gate default → 2. |

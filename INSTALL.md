@@ -29,10 +29,10 @@
 3. Optional: check the image hash yourself in PowerShell:
 
    ```powershell
-   Get-FileHash .\firmware\JYRPL014_mod8.bin -Algorithm SHA256
+   Get-FileHash .\firmware\JYRPL014_mod9.bin -Algorithm SHA256
    ```
 
-   It must be `920974C22DD03ECA90FEF70676626128DCB1E93E62C05385C8982B3113377906`. The script checks this too.
+   It must be `FB24F4AFD66DBCEE80DCB6BAB8F48DA3F15F7D5E42424DF4ACBB63EEA527CFFE`. The script checks this too.
 
 ## Step 2 – Flash
 
@@ -86,7 +86,7 @@ Do not run the ME update in the same Windows session as the BIOS flash. Skipping
 From an admin prompt in `tools\`:
 
 ```bat
-FPTW64.exe -verify ..\firmware\JYRPL014_mod8.bin
+FPTW64.exe -verify ..\firmware\JYRPL014_mod9.bin
 ```
 
 Only the NVRAM area (your settings, which change as you use the PC) and possibly the ME data area should differ.

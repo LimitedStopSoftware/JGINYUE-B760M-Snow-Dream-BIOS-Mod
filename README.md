@@ -13,7 +13,7 @@ It fixes the vendor's restart bug, sets better factory defaults, removes the Chi
 > The flash script checks the BIOS version and the flash descriptor and refuses to run on anything else.
 > Flashing firmware always carries risk. This board has **no USB crisis recovery** from Windows; if a flash fails, recovery needs an SPI programmer (e.g. CH341A + SOIC-8 clip) and the backup the script makes. You flash at your own risk.
 
-**Status: v8 flashed and confirmed working on a real B760M Snow Dream D4: restarts, settings, logo and a single 1 kHz boot beep with no other beeps. v9 (current) = v8 + two reset fixes (CHANGELOG §1 rows 11–12): the SecCore reset on the boot path writes `0x0E` instead of `0x06`, so a restart that arrives as a CPU-only reset no longer powers the PC off, and Ctrl+Alt+Del on a USB keyboard before the OS loads restarts instead of powering off. v9 has not been flashed yet.** This is a port of the [B760I GAMING mod](https://github.com/adamcolquhoun/JGINYUE-B760I-Gaming-BIOS-Mod); both boards share the same AMI code base and the patches sit at identical locations (except one PEI offset, see CHANGELOG).
+**Status: v8 flashed and confirmed working on a real B760M Snow Dream D4: restarts, settings, logo and a single 1 kHz boot beep with no other beeps.** This is a port of the [B760I GAMING mod](https://github.com/adamcolquhoun/JGINYUE-B760I-Gaming-BIOS-Mod); both boards share the same AMI code base and the patches sit at identical locations (except one PEI offset, see CHANGELOG).
 
 ## What's changed (summary)
 
@@ -45,8 +45,8 @@ Built on JGINYUE's **JYRPL014** BIOS, the vendor's **0x12F microcode** release. 
 
 | Path | What |
 |---|---|
-| `firmware/JYRPL014_mod9.bin` | The modded 16 MiB full-chip image (descriptor + ME + BIOS). |
-| `firmware/SHA256SUMS.txt` | `fb24f4afd66dbcee80dcb6bab8f48da3f15f7d5e42424df4acbb63eea527cffe` |
+| `firmware/JYRPL014_mod8.bin` | The modded 16 MiB full-chip image (descriptor + ME + BIOS). |
+| `firmware/SHA256SUMS.txt` | `920974c22dd03eca90fef70676626128dcb1e93e62c05385c8982b3113377906` |
 | `tools/flash_bios.cmd` | Safe flashing script (hash, board and descriptor checks, full backup, then flash). |
 | `tools/update_me.cmd` | Optional Intel ME 16.1.42.2872 update (Intel files not included – see INSTALL.md). |
 | `build/` | The build script, its helpers, the beep stub source (`beep.s`) and the logo assets. Reference only – see [build/README.md](build/README.md). |
